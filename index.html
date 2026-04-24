@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduler Pro | Advanced Simulator</title>
+    <meta name="description" content="Interactive CPU Scheduling Simulator supporting FCFS, SJF, SRTF, Priority, and Round Robin algorithms with real-time Gantt chart visualization.">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <i data-lucide="cpu" class="icon-primary"></i>
+                <h1>CPU Scheduler<span>Pro</span></h1>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" title="Toggle Dark/Light Mode">
+                    <i data-lucide="moon" id="theme-icon"></i>
+                </button>
+                <div class="speed-control">
+                    <label for="sim-speed">Speed</label>
+                    <select id="sim-speed">
+                        <option value="1000">Slow</option>
+                        <option value="500" selected>Medium</option>
+                        <option value="100">Fast</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <!-- Sidebar: Controls & Inputs -->
+            <section class="controls-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <i data-lucide="settings"></i>
+                        <h2>Configuration</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="algo-select">Algorithm</label>
+                            <select id="algo-select">
+                                <option value="fcfs">FCFS (First Come First Serve)</option>
+                                <option value="sjf">SJF (Shortest Job First)</option>
+                                <option value="srtf">SRTF (Shortest Remaining Time First)</option>
+                                <option value="priority">Priority Scheduling</option>
+                                <option value="rr">Round Robin</option>
+                            </select>
+                        </div>
+
+                        <div id="rr-options" class="form-group hidden">
+                            <label for="time-quantum">Time Quantum</label>
+                            <input type="number" id="time-quantum" value="2" min="1">
+                        </div>
+
+                        <div id="priority-options" class="form-group hidden">
+                            <div class="toggle-group">
+                                <label>Preemptive</label>
+                                <label class="switch">
+                                    <input type="checkbox" id="priority-preemptive">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button id="btn-simulate" class="btn btn-primary">
+                                <i data-lucide="play"></i> Simulate
+                            </button>
+                            <button id="btn-step" class="btn btn-secondary">
+                                <i data-lucide="step-forward"></i> Step
+                            </button>
+                            <button id="btn-reset" class="btn btn-secondary">
+                                <i data-lucide="refresh-cw"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card process-input-card">
+                    <div class="card-header">
+                        <i data-lucide="list-plus"></i>
+                        <h2>Processes</h2>
+                        <button id="btn-random" class="btn btn-text btn-sm" title="Generate Random Processes">
+                            <i data-lucide="dices"></i> Random
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table id="process-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Arrival</th>
+                                        <th>Burst</th>
+                                        <th class="priority-col hidden">Pri</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="process-list">
+                                    <!-- Dynamic Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <button id="btn-add-process" class="btn btn-outline btn-full">
+                            <i data-lucide="plus"></i> Add Process
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Content: Visualization & Results -->
+            <section class="visualizer-panel">
+                <!-- Status Bar -->
+                <div class="status-cards">
+                    <div class="status-card" id="cpu-status">
+                        <div class="status-label">CPU State</div>
+                        <div class="status-value idle">IDLE</div>
+                        <div class="status-sub">Waiting for tasks</div>
+                    </div>
+                    <div class="status-card" id="current-process-card">
+                        <div class="status-label">Current Process</div>
+                        <div class="status-value">-</div>
+                        <div class="status-sub" id="process-remaining">Time Left: 0</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-label">Current Time</div>
+                        <div class="status-value" id="clock-time">0</div>
+                        <div class="status-sub">Simulation clock</div>
+                    </div>
+                </div>
+
+                <!-- Ready Queue -->
+                <div class="card">
+                    <div class="card-header">
+                        <i data-lucide="layers"></i>
+                        <h2>Ready Queue</h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="ready-queue" class="queue-container">
+                            <div class="empty-queue-msg">Queue is empty</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Execution Explanation -->
+                <div class="card explanation-card">
+                    <div class="card-header">
+                        <i data-lucide="message-square-text"></i>
+                        <h2>Step-by-Step Execution</h2>
+                        <div class="step-counter" id="step-counter">Step: 0</div>
+                    </div>
+                    <div class="card-body">
+                        <div id="explanation-log" class="log-container">
+                            <div class="empty-log-msg">Press "Step" to start simulation and see explanations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gantt Chart -->
+                <div class="card gantt-card">
+                    <div class="card-header">
+                        <i data-lucide="bar-chart-horizontal"></i>
+                        <h2>Gantt Chart</h2>
+                        <div id="gantt-legend" class="legend"></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="gantt-wrapper">
+                            <div id="gantt-chart" class="gantt-container"></div>
+                            <div id="gantt-timeline" class="gantt-timeline"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Table -->
+                <div class="card results-card hidden" id="results-section">
+                    <div class="card-header">
+                        <i data-lucide="file-text"></i>
+                        <h2>Simulation Results</h2>
+                        <div class="export-buttons">
+                            <button id="btn-export-json" class="btn btn-text btn-sm">JSON</button>
+                            <button id="btn-export-csv" class="btn btn-text btn-sm">CSV</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table id="results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Process</th>
+                                        <th>Arrival</th>
+                                        <th>Burst</th>
+                                        <th>CT</th>
+                                        <th>TAT</th>
+                                        <th>WT</th>
+                                        <th>RT</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="results-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="summary-stats">
+                            <div class="stat-item">
+                                <span class="label">Avg Turnaround Time</span>
+                                <span class="value" id="avg-tat">0.00</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="label">Avg Waiting Time</span>
+                                <span class="value" id="avg-wt">0.00</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="label">Throughput</span>
+                                <span class="value" id="throughput">0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Performance Chart -->
+                        <div class="performance-chart-container">
+                            <h3>Performance Comparison</h3>
+                            <div id="performance-chart" class="bar-chart"></div>
+                            <div class="chart-legend">
+                                <span><i class="box tat-box"></i> TAT</span>
+                                <span><i class="box wt-box"></i> WT</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tooltip Element -->
+    <div id="tooltip" class="tooltip"></div>
+
+    <script src="script.js"></script>
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
